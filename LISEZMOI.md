@@ -17,7 +17,7 @@ Application web : le client saisit les codes ISIN des actions qui l’intéresse
 
 ## La mettre en ligne gratuitement (lien à envoyer au professeur)
 
-1. Créer un compte sur github.com, puis un dépôt (par exemple `portefeuille`) et y déposer les 5 fichiers de ce dossier.
+1. Créer un compte sur github.com, puis un dépôt (par exemple `portefeuille`) et y déposer les 6 fichiers de ce dossier.
 2. Aller sur share.streamlit.io, se connecter avec GitHub, cliquer sur « Create app », choisir le dépôt et le fichier `app.py`, puis « Deploy ».
 3. Au bout de quelques minutes, l’application a une adresse publique du type `https://portefeuille.streamlit.app`.
 
@@ -32,13 +32,14 @@ Application web : le client saisit les codes ISIN des actions qui l’intéresse
   - **Prudent** : la volatilité la plus faible possible avec un rendement supérieur à celui de l’indice.
 - Compare au choix de l’indice de référence (CAC 40, Euro Stoxx 50, S&P 500 ou MSCI World) : tracking error, ratio d’information, bêta, alpha de Jensen.
 - Traduit la proposition en euros et en nombre d’actions à acheter, et projette la valeur du placement sur la durée choisie.
-- Exporte tous les résultats dans un fichier Excel.
+- Exporte un dossier Excel complet : données, chaque calcul en formules, statistiques, matrices de covariance et de corrélation, Solveur déjà réglé, comparaison des stratégies, frontière efficiente, suivi face à l’indice, projection, graphiques et méthode du cours.
 
 ## Fichiers
 
 - `app.py` : l’interface.
 - `calculs.py` : les formules du cours (Markowitz, MEDAF, Sharpe, Sortino, Treynor, Jensen, tracking error).
 - `donnees.py` : la récupération des cours et la conversion des devises.
+- `export_excel.py` : le dossier Excel complet (formules, Solveur, graphiques).
 - `requirements.txt` : les bibliothèques nécessaires.
 
 ## Limites

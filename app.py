@@ -10,6 +10,7 @@ import streamlit as st
 
 import calculs as C
 import donnees as D
+import export_excel as X
 
 st.set_page_config(page_title="Mon portefeuille sur mesure", page_icon="📈", layout="wide")
 
@@ -145,10 +146,30 @@ choix = st.radio("Profil du client", list(strategies)[:2], horizontal=True,
 r = res[choix]
 w = r["w"]
 
+fr = pf.frontiere(1.0)
+try:
+    excel = X.construire_excel(prix, data["indice"], court, data["infos"], {**P, "rf": rf},
+                               {k: v["w"] for k, v in res.items()}, choix, fr, data["dernier_cours"],
+                               data.get("symbole_indice", ""), data.get("taux", []))
+except Exception as e:  # l'export ne doit jamais bloquer l'application
+    excel = None
+    st.warning(f"L’export Excel n’a pas pu être préparé : {e}")
+
+
+def bouton_excel(cle):
+    if excel:
+        st.download_button("⬇ Télécharger le dossier Excel complet (données, calculs, Solveur, graphiques)", excel,
+                           "portefeuille_analyse_complete.xlsx",
+                           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", key=cle)
+
+
 tabs = st.tabs(["Ma proposition", "Comparer les stratégies", "Face à l’indice", "Détail par action", "Méthode du cours"])
 
 # ---------------------------------------------------------------- 1. proposition
 with tabs[0]:
+    bouton_excel("xl_haut")
+    st.caption("Le fichier contient toutes les données, chaque calcul en formules Excel, les matrices de covariance et de corrélation, "
+               "le Solveur déjà réglé, la comparaison des stratégies, la frontière efficiente, le suivi face à l’indice, la projection et la méthode du cours.")
     cartes([("Rendement annuel", pc(r["Rendement"]), TEAL), ("Volatilité annuelle", pc(r["Volatilité"]), CORAL),
             ("Ratio de Sharpe", nb(r["Sharpe"]), SUN), (f"Rendement du {P['indice'].split(' (')[0]}", pc(r["Rendement indice"]), INDIGO)])
     bat = r["Rendement"] > r["Rendement indice"]
@@ -203,7 +224,6 @@ with tabs[1]:
                         for k, v in res.items()})
     st.dataframe(tab.style.format(pc, subset=pd.IndexSlice[[*court.values(), "Rendement", "Volatilité", "Tracking error", "Alpha de Jensen"], :])
                  .format(nb, subset=pd.IndexSlice[["Ratio de Sharpe"], :]), width="stretch")
-    fr = pf.frontiere(1.0)
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=fr["Volatilité"], y=fr["Rendement"], mode="lines", line=dict(color=INK, width=3), name="Frontière efficiente"))
     fig.add_trace(go.Scatter(x=stats["Volatilité annuelle"], y=stats["Rendement annuel"], mode="markers+text", text=[court[c] for c in stats.index],
@@ -251,19 +271,8 @@ with tabs[3]:
     st.dataframe(data["infos"], hide_index=True, width="stretch")
     st.caption(f"Source : Yahoo Finance (indice {P['indice']} : {data['symbole_indice']}). Cours de clôture de fin de mois, du {prix.index[0]:%m/%Y} au {prix.index[-1]:%m/%Y}, "
                f"soit {len(R)} rendements mensuels" + (f" ; convertis en euros avec {', '.join('EUR/' + d for d in data['taux'])}." if data["taux"] else "."))
-    # export Excel
-    buf = io.BytesIO()
-    with pd.ExcelWriter(buf, engine="openpyxl") as xw:
-        pd.DataFrame({"Paramètre": ["Montant (€)", "Durée (années)", "Indice", "Taux sans risque", "Poids maximum", "Profil"],
-                      "Valeur": [P["montant"], P["duree"], P["indice"], rf, P["plafond"], choix]}).to_excel(xw, sheet_name="Paramètres", index=False)
-        prix.rename(columns=court).assign(**{P["indice"]: data["indice"]}).to_excel(xw, sheet_name="Cours mensuels (€)")
-        R.rename(columns=court).assign(**{P["indice"]: ri}).to_excel(xw, sheet_name="Rendements mensuels")
-        det.to_excel(xw, sheet_name="Statistiques")
-        tab.to_excel(xw, sheet_name="Stratégies")
-        alloc.to_excel(xw, sheet_name="Proposition", index=False)
-        corr.rename(index=court, columns=court).to_excel(xw, sheet_name="Corrélations")
-    st.download_button("Télécharger les résultats (Excel)", buf.getvalue(), "portefeuille_client.xlsx",
-                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    bouton_excel("xl_detail")
+
 
 # ---------------------------------------------------------------- 5. méthode
 with tabs[4]:

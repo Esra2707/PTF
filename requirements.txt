@@ -1,0 +1,7 @@
+streamlit>=1.40
+yfinance>=0.2.40
+pandas>=2.0
+numpy
+scipy
+plotly
+openpyxl

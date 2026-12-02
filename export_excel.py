@@ -11,20 +11,20 @@ from openpyxl.utils import get_column_letter as L
 from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.formula import ArrayFormula
 
-TEAL, CORAL, SUN, INDIGO = "0E7C66", "F25F4C", "F2B134", "3D5A80"
+TEAL, CORAL, SUN, INDIGO = "7A2E5E", "E07A9F", "C99A3B", "5B4B8A"  # couleurs Aurore Invest (prune, rose, or, violet)
 F = "Arial"
 f_txt = Font(name=F, size=10)
 f_bold = Font(name=F, size=10, bold=True)
 f_head = Font(name=F, size=10, bold=True, color="FFFFFF")
 f_title = Font(name=F, size=16, bold=True, color=TEAL)
-f_sub = Font(name=F, size=10, italic=True, color="5C6662")
+f_sub = Font(name=F, size=10, italic=True, color="8C6A7E")
 f_in = Font(name=F, size=10, color="0000FF")
 f_link = Font(name=F, size=10, color="008000")
 fill_head = PatternFill("solid", fgColor=TEAL)
 fill_in = PatternFill("solid", fgColor="FFF2CC")
-fill_key = PatternFill("solid", fgColor="E3F5EE")
-fill_soft = PatternFill("solid", fgColor="F1F7F5")
-thin = Side(style="thin", color="C9D3CF")
+fill_key = PatternFill("solid", fgColor="FBE9F0")
+fill_soft = PatternFill("solid", fgColor="FFF5F8")
+thin = Side(style="thin", color="EBCFDC")
 grid = Border(left=thin, right=thin, top=thin, bottom=thin)
 box = Border(left=Side(style="medium", color=TEAL), right=Side(style="medium", color=TEAL),
              top=Side(style="medium", color=TEAL), bottom=Side(style="medium", color=TEAL))
@@ -53,7 +53,7 @@ def _h(ws, ref, v):
 
 def _title(ws, titre, sous_titre):
     ws.sheet_view.showGridLines = False
-    _c(ws, "A1", titre, f_title)
+    _c(ws, "A1", f"Aurore Invest  ·  {titre}", f_title)
     _c(ws, "A2", sous_titre, f_sub)
 
 
@@ -71,6 +71,24 @@ def _chart_style(ch, titre, x=None, y=None):
             ch.x_axis.title = x
         if y:
             ch.y_axis.title = y
+
+
+def logo_png(taille=256) -> bytes:
+    """Logo Aurore Invest (soleil levant doré sur fond prune) en PNG."""
+    from PIL import Image, ImageDraw
+    k = taille / 48
+    im = Image.new("RGBA", (taille, taille), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse([0, 0, taille - 1, taille - 1], fill="#7A2E5E")
+    rose, blanc, w = "#F4B6C2", "#FFFFFF", max(2, int(2.2 * k))
+    for x1, y1, x2, y2 in [(24, 9, 24, 14), (13.5, 13.5, 17, 17), (34.5, 13.5, 31, 17), (9, 24, 13.5, 24), (39, 24, 34.5, 24)]:
+        d.line([x1 * k, y1 * k, x2 * k, y2 * k], fill=rose, width=w)
+    d.pieslice([15 * k, 22 * k, 33 * k, 40 * k], 180, 360, fill="#C99A3B")
+    d.line([10 * k, 31.5 * k, 38 * k, 31.5 * k], fill=blanc, width=max(2, int(2.4 * k)))
+    d.line([15 * k, 36 * k, 33 * k, 36 * k], fill=rose, width=max(1, int(1.6 * k)))
+    out = io.BytesIO()
+    im.save(out, "PNG")
+    return out.getvalue()
 
 
 def construire_excel(prix: pd.DataFrame, indice: pd.Series, court: dict, infos: pd.DataFrame, P: dict,
@@ -209,9 +227,9 @@ def construire_excel(prix: pd.DataFrame, indice: pd.Series, court: dict, infos: 
             _c(ws, f"{L(2 + b)}{rc + 1 + a}", f"=_xlfn.COVARIANCE.S({ra},{rb})*Periodes", fmt=NUM4, border=grid)
             _c(ws, f"{L(2 + b)}{rr + 1 + a}", f"=CORREL({ra},{rb})", fmt=NUM2, border=grid)
     zone_corr = f"B{rr + 1}:{L(1 + n)}{rr + n}"
-    ws.conditional_formatting.add(zone_corr, ColorScaleRule(start_type="num", start_value=-1, start_color=CORAL,
+    ws.conditional_formatting.add(zone_corr, ColorScaleRule(start_type="num", start_value=-1, start_color="E8C07D",
                                                             mid_type="num", mid_value=0, mid_color="FFFFFF",
-                                                            end_type="num", end_value=1, end_color="5FC2A8"))
+                                                            end_type="num", end_value=1, end_color="C97FA8"))
     COV = f"Matrices!$B${rc + 1}:${L(1 + n)}${rc + n}"
     _c(ws, f"A{rr + n + 2}", "Contrôles : la diagonale de la covariance est égale au carré des volatilités ; la diagonale des corrélations vaut 1 ; les deux matrices sont symétriques.", f_sub)
     ws.column_dimensions["A"].width = 26
@@ -335,7 +353,7 @@ def construire_excel(prix: pd.DataFrame, indice: pd.Series, court: dict, infos: 
         s = Series(Reference(ws, min_col=3 + n, min_row=k), Reference(ws, min_col=4 + n, min_row=k), title_from_data=False, title=list(strategies)[k - S0])
         s.marker.symbol = "circle"
         s.marker.size = 10
-        _coul = [TEAL, CORAL, SUN, INDIGO, "8E6C8A"][(k - S0) % 5]
+        _coul = [TEAL, CORAL, SUN, INDIGO, "A26DA8"][(k - S0) % 5]
         s.marker.graphicalProperties.solidFill = _coul
         s.marker.graphicalProperties.line.solidFill = _coul
         s.graphicalProperties.line.noFill = True
@@ -377,13 +395,13 @@ def construire_excel(prix: pd.DataFrame, indice: pd.Series, court: dict, infos: 
     s = Series(Reference(ws, min_col=2, min_row=5, max_row=fe), Reference(ws, min_col=1, min_row=5, max_row=fe), title="Frontière efficiente")
     s.marker.symbol = "none"
     s.smooth = True
-    s.graphicalProperties.line.solidFill = "14213D"
+    s.graphicalProperties.line.solidFill = "3A1F33"
     s.graphicalProperties.line.width = 28000
     sc.series.append(s)
     s = Series(Reference(ws, min_col=6, min_row=5, max_row=4 + n), Reference(ws, min_col=5, min_row=5, max_row=4 + n), title="Actions seules")
     s.marker.symbol = "circle"
     s.marker.size = 7
-    s.marker.graphicalProperties.solidFill = "98C1D9"
+    s.marker.graphicalProperties.solidFill = "F4B6C2"
     s.marker.graphicalProperties.line.solidFill = INDIGO
     s.graphicalProperties.line.noFill = True
     sc.series.append(s)
@@ -392,7 +410,7 @@ def construire_excel(prix: pd.DataFrame, indice: pd.Series, court: dict, infos: 
         s = Series(Reference(ws, min_col=6, min_row=k), Reference(ws, min_col=5, min_row=k), title=nom)
         s.marker.symbol = "diamond"
         s.marker.size = 11
-        _coul = [TEAL, CORAL, SUN, INDIGO, "8E6C8A"][(j - 1) % 5]
+        _coul = [TEAL, CORAL, SUN, INDIGO, "A26DA8"][(j - 1) % 5]
         s.marker.graphicalProperties.solidFill = _coul
         s.marker.graphicalProperties.line.solidFill = _coul
         s.graphicalProperties.line.noFill = True
@@ -537,6 +555,13 @@ def construire_excel(prix: pd.DataFrame, indice: pd.Series, court: dict, infos: 
     _c(ws, f"A{kv}", '=IF(Solveur!B10>Solveur!B14,"✔ Le portefeuille a fait mieux que l’indice sur 5 ans.","✘ Le portefeuille a fait moins bien que l’indice sur 5 ans.")', f_bold)
     _c(ws, f"A{kv + 1}", '="Lecture du Sharpe (cours) : "&IF(Solveur!B12<0,"négatif, le risque n’est pas rémunéré.",IF(Solveur!B12<1,"entre 0 et 1, rémunération modeste du risque.","supérieur à 1, risque bien rémunéré."))')
     _c(ws, f"A{kv + 2}", "Les actions à 0 % n’améliorent pas le couple rendement-risque une fois les autres présentes. Chiffres passés, sans frais ni impôts.", f_sub)
+    try:
+        from openpyxl.drawing.image import Image as XLImage
+        img = XLImage(io.BytesIO(logo_png(120)))
+        img.width = img.height = 56
+        ws.add_image(img, "H1")
+    except Exception:
+        pass
     pie = PieChart()
     pie.add_data(Reference(ws, min_col=3, min_row=4, max_row=kt - 1), titles_from_data=True)
     pie.set_categories(Reference(ws, min_col=1, min_row=5, max_row=kt - 1))
@@ -545,7 +570,7 @@ def construire_excel(prix: pd.DataFrame, indice: pd.Series, court: dict, infos: 
     pie.legend.overlay = False
     pie.title.overlay = False
     pie.height, pie.width = 9, 13
-    ws.add_chart(pie, "H4")
+    ws.add_chart(pie, "H5")
     for col, wd in zip("ABCDEF", [36, 16, 10, 16, 16, 16]):
         ws.column_dimensions[col].width = wd
 

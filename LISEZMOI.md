@@ -1,4 +1,6 @@
-# Mon portefeuille sur mesure
+# Aurore Invest · Portefeuille sur mesure
+
+*Aurore Invest est une société fictive créée pour le projet de gestion de portefeuille.*
 
 Application web : le client saisit les codes ISIN des actions qui l’intéressent, le montant et la durée de son placement. L’application récupère toute seule les cours sur Yahoo Finance, puis propose la répartition qui donne le meilleur rendement pour une volatilité faible, selon la méthode du cours de gestion de portefeuille.
 

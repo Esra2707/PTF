@@ -12,36 +12,70 @@ import calculs as C
 import donnees as D
 import export_excel as X
 
-st.set_page_config(page_title="Mon portefeuille sur mesure", page_icon="📈", layout="wide")
+st.set_page_config(page_title="Aurore Invest · Portefeuille sur mesure", page_icon="🌸", layout="wide")
 
-TEAL, CORAL, SUN, INDIGO, SKY, INK = "#0E7C66", "#F25F4C", "#F2B134", "#3D5A80", "#98C1D9", "#14213D"
-PALETTE = [TEAL, CORAL, SUN, INDIGO, SKY, "#8E6C8A", "#5FAD56", "#E07A5F", "#3A86FF", "#B56576"]
+# Identité visuelle d'Aurore Invest (société fictive du projet)
+PLUM, ROSE, GOLD, DUSK, BLUSH, INK = "#7A2E5E", "#E07A9F", "#C99A3B", "#5B4B8A", "#F4B6C2", "#3A1F33"
+TEAL, CORAL, SUN, INDIGO, SKY = PLUM, ROSE, GOLD, DUSK, BLUSH  # anciens noms conservés pour le reste du code
+PALETTE = [PLUM, ROSE, GOLD, DUSK, BLUSH, "#A26DA8", "#D9A5B3", "#8C5A7A", "#E8C07D", "#6E8BB8"]
+
+import plotly.io as pio
+pio.templates["aurore"] = go.layout.Template(layout=dict(
+    font=dict(family="DM Sans, sans-serif", color=INK), colorway=PALETTE,
+    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="#FFFFFF",
+    title=dict(font=dict(family="Playfair Display, serif", size=20, color=PLUM))))
+pio.templates.default = "plotly_white+aurore"
+
+LOGO = f"""<svg width="54" height="54" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+<circle cx="24" cy="24" r="24" fill="{PLUM}"/>
+<g stroke="{BLUSH}" stroke-width="2.2" stroke-linecap="round">
+<line x1="24" y1="9" x2="24" y2="14"/><line x1="13.5" y1="13.5" x2="17" y2="17"/><line x1="34.5" y1="13.5" x2="31" y2="17"/>
+<line x1="9" y1="24" x2="13.5" y2="24"/><line x1="39" y1="24" x2="34.5" y2="24"/></g>
+<path d="M15 31 A9 9 0 0 1 33 31 Z" fill="{GOLD}"/>
+<line x1="10" y1="31.5" x2="38" y2="31.5" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="15" y1="36" x2="33" y2="36" stroke="{BLUSH}" stroke-width="1.6" stroke-linecap="round"/></svg>"""
 
 st.markdown(f"""<style>
-.block-container{{padding-top:1.2rem;max-width:1200px}}
-.hero{{background:{TEAL};color:#fff;border-radius:18px;padding:28px 30px;margin-bottom:22px}}
-.hero h1{{color:#fff;font-size:2.1rem;margin:0 0 6px;line-height:1.1}}
-.hero p{{color:#E6F4F1;margin:0;font-size:1.05rem;max-width:760px}}
-.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:6px 0 18px}}
-.card{{background:#fff;border:1px solid #E3E8E6;border-top:5px solid var(--c);border-radius:14px;padding:14px 16px}}
-.card b{{display:block;font-size:1.7rem;color:{INK};line-height:1.15}}
-.card span{{color:#5c6662;font-size:.9rem}}
-.verdict{{border-radius:12px;padding:14px 18px;margin:8px 0 16px;font-size:1.02rem}}
-.ok{{background:#E3F5EE;color:#0B5E4D}}
-.ko{{background:#FDECEA;color:#9B2C22}}
-.note{{color:#5c6662;font-size:.9rem}}
-/* couleurs des boutons, curseurs, onglets et cases (sans dossier .streamlit) */
-button[kind="primary"],button[kind="primaryFormSubmit"],[data-testid="stBaseButton-primary"],[data-testid="stBaseButton-primaryFormSubmit"]{{background:{TEAL}!important;border-color:{TEAL}!important;color:#fff!important}}
-button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover,[data-testid="stBaseButton-primaryFormSubmit"]:hover{{background:#0B6655!important;border-color:#0B6655!important}}
-[data-testid="stDownloadButton"] button{{border-color:{TEAL}!important;color:{TEAL}!important}}
-[data-testid="stSlider"] [role="group"]{{filter:hue-rotate(175deg)}}
-[data-testid="stTab"][aria-selected="true"]{{filter:hue-rotate(175deg)}}
-[data-testid="stRadioOption"][data-selected="true"] > div{{filter:hue-rotate(175deg)}}
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap');
+.stApp{{background:#FFF8FA}}
+.block-container{{padding-top:3.6rem;max-width:1180px}}
+[data-testid="stHeader"]{{background:transparent}}
+.stApp p,.stApp label,.stApp li,.stApp input,.stApp textarea,.stApp button,.stMarkdown{{font-family:'DM Sans',sans-serif}}
+.stApp h1,.stApp h2,.stApp h3{{font-family:'Playfair Display',serif;color:{PLUM}}}
+.brand{{display:flex;align-items:center;gap:14px;padding:6px 0 18px;border-bottom:1px solid #F1D5E0;margin-bottom:22px}}
+.brand .nm{{font-family:'Playfair Display',serif;font-size:1.65rem;font-weight:700;color:{PLUM};line-height:1}}
+.brand .nm em{{font-style:normal;color:{ROSE}}}
+.brand .tg{{font-size:.85rem;color:#8C6A7E;letter-spacing:.02em;margin-top:4px}}
+.brand .sp{{flex:1}}
+.brand .badge{{background:#FBE9F0;color:{PLUM};border-radius:999px;padding:6px 14px;font-size:.85rem;font-weight:500}}
+.hero{{background:linear-gradient(120deg,#FBE9F0 0%,#F6DDEA 55%,#EFE3F6 100%);border-radius:22px;padding:30px 32px;margin-bottom:24px;border:1px solid #F1D5E0}}
+.hero h1{{font-family:'Playfair Display',serif;color:{PLUM};font-size:2.3rem;margin:0 0 8px;line-height:1.1}}
+.hero p{{color:#5E4256;margin:0;font-size:1.05rem;max-width:760px}}
+.cards{{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:6px 0 18px}}
+.card{{background:#fff;border:1px solid #F1D5E0;border-radius:18px;padding:16px 18px;box-shadow:0 2px 0 #F6E3EB}}
+.card i{{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:8px}}
+.card b{{display:block;font-family:'Playfair Display',serif;font-size:1.9rem;color:{INK};line-height:1.15;margin-top:4px}}
+.card span{{color:#8C6A7E;font-size:.9rem}}
+.verdict{{border-radius:16px;padding:14px 18px;margin:8px 0 16px;font-size:1.02rem}}
+.ok{{background:#FBE9F0;color:{PLUM};border:1px solid #F1D5E0}}
+.ko{{background:#FFF1E6;color:#9A4B1C;border:1px solid #F6D9C3}}
+.note{{color:#8C6A7E;font-size:.9rem}}
+.foot{{margin-top:40px;padding-top:16px;border-top:1px solid #F1D5E0;color:#8C6A7E;font-size:.85rem;text-align:center}}
+[data-testid="stForm"]{{background:#fff;border:1px solid #F1D5E0;border-radius:20px}}
+/* boutons, curseurs, onglets et cases aux couleurs d'Aurore Invest */
+button[kind="primary"],button[kind="primaryFormSubmit"],[data-testid="stBaseButton-primary"],[data-testid="stBaseButton-primaryFormSubmit"]{{background:{PLUM}!important;border-color:{PLUM}!important;color:#fff!important;border-radius:999px!important}}
+button[kind="primary"]:hover,button[kind="primaryFormSubmit"]:hover,[data-testid="stBaseButton-primaryFormSubmit"]:hover,[data-testid="stBaseButton-primary"]:hover{{background:{ROSE}!important;border-color:{ROSE}!important}}
+[data-testid="stSlider"] [role="group"]{{filter:hue-rotate(-22deg) saturate(.85)}}
+[data-testid="stTab"][aria-selected="true"]{{filter:hue-rotate(-30deg) saturate(.8) brightness(.8)}}
+[data-testid="stRadioOption"][data-selected="true"] > div{{filter:hue-rotate(-30deg) saturate(.8) brightness(.8)}}
 </style>""", unsafe_allow_html=True)
 
-st.markdown("""<div class="hero"><h1>Mon portefeuille sur mesure</h1>
+st.markdown(f"""<div class="brand">{LOGO}<div><div class="nm">Aurore <em>Invest</em></div>
+<div class="tg">Conseil en investissement · Portefeuilles sur mesure</div></div><div class="sp"></div>
+<div class="badge">Espace client</div></div>
+<div class="hero"><h1>Votre portefeuille, pensé pour vous</h1>
 <p>Indiquez les actions qui vous intéressent par leur code ISIN, le montant et la durée de votre placement.
-L’outil récupère les cours, puis cherche la répartition qui donne le meilleur rendement pour une volatilité faible.</p></div>""",
+Nous récupérons les cours et cherchons la répartition qui offre le meilleur rendement pour une volatilité faible.</p></div>""",
             unsafe_allow_html=True)
 
 
@@ -51,7 +85,7 @@ def charger_cache(codes, indice):
 
 
 def cartes(items):
-    html = "".join(f'<div class="card" style="--c:{c}"><b>{v}</b><span>{l}</span></div>' for l, v, c in items)
+    html = "".join(f'<div class="card" style="--c:{c}"><span><i></i>{l}</span><b>{v}</b></div>' for l, v, c in items)
     st.markdown(f'<div class="cards">{html}</div>', unsafe_allow_html=True)
 
 
@@ -202,7 +236,7 @@ with tabs[0]:
     livret = P["montant"] * (1 + rf) ** pj["Année"]
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=pj["Année"], y=pj["Haut"], line=dict(width=0), showlegend=False, hoverinfo="skip"))
-    fig.add_trace(go.Scatter(x=pj["Année"], y=pj["Bas"], fill="tonexty", fillcolor="rgba(14,124,102,.15)", line=dict(width=0), name="Fourchette probable"))
+    fig.add_trace(go.Scatter(x=pj["Année"], y=pj["Bas"], fill="tonexty", fillcolor="rgba(224,122,159,.18)", line=dict(width=0), name="Fourchette probable"))
     fig.add_trace(go.Scatter(x=pj["Année"], y=pj["Central"], line=dict(color=TEAL, width=3), name="Scénario central"))
     fig.add_trace(go.Scatter(x=pj["Année"], y=livret, line=dict(color=SUN, width=2, dash="dash"), name=f"Taux sans risque ({pc(rf, 2)})"))
     fig.update_layout(title=f"Ce que pourraient devenir {eur(P['montant'])} en {P['duree']} ans", height=380, yaxis_title="€", xaxis_title="Années",
@@ -264,7 +298,7 @@ with tabs[3]:
                  width="stretch")
     corr = R.corr()
     fig = go.Figure(go.Heatmap(z=corr.values, x=[court[c] for c in corr.columns], y=[court[c] for c in corr.index], zmin=-1, zmax=1,
-                               colorscale=[[0, CORAL], [.5, "#ffffff"], [1, TEAL]], text=np.round(corr.values, 2), texttemplate="%{text}"))
+                               colorscale=[[0, GOLD], [.5, "#ffffff"], [1, PLUM]], text=np.round(corr.values, 2), texttemplate="%{text}"))
     fig.update_layout(title="Matrice de corrélation des rendements mensuels", height=460)
     st.plotly_chart(fig, width="stretch")
     st.markdown("**Données utilisées**")
@@ -304,3 +338,6 @@ with tabs[4]:
 **Limites (cours).** Les corrélations ne sont pas constantes, les marchés ne suivent pas toujours une loi normale et les investisseurs ne sont pas toujours rationnels ; les chiffres décrivent le passé.
 """)
     st.caption("Lecture du ratio de Sharpe selon le cours : négatif, le risque n’est pas rémunéré ; entre 0 et 1, rémunération insuffisante ; au-dessus de 1, satisfaisant.")
+
+st.markdown('<div class="foot">Aurore Invest · Société fictive créée pour un projet d’études en gestion de portefeuille · '
+            'Les performances passées ne préjugent pas des performances futures.</div>', unsafe_allow_html=True)
